@@ -53,7 +53,7 @@ requirements.txt
 README.md
 ```
 
-The correction package assumes the unchanged trained model (`Backend/ewaste_model.h5`) is already present in the repository. The dataset, runtime database, uploaded images, virtual environment and real credentials are excluded.
+The dataset, runtime database, uploaded images, virtual environment and real credentials are excluded.
 
 ## Run locally
 
@@ -99,4 +99,4 @@ SCMS School of Engineering and Technology
 
 **Project guides:** Mrs. Anu Joseph and Mrs. Binu John.
 
-Academic project (CDD 324). No open-source license is granted by this README; obtain team/institution permission and verify model/dataset distribution rights before making the repository public.
+Academic project (CDD 324), developed at SCMS School of Engineering and Technology. All project team members and guides are acknowledged. No open-source license is granted.
