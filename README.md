@@ -89,7 +89,7 @@ Training is not needed to run the demo. If you have a dataset you are authorized
 
 ## Project team
 
-**Department of Artificial Intelligence and Data Science — Batch 2023–2027**  
+**Department of Computer Science & Engineering (Data Science) — Batch 2023–2027** 
 SCMS School of Engineering and Technology
 
 - Nandana Prakash
