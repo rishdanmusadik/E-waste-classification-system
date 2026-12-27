@@ -94,196 +94,79 @@ function calculatePasswordStrength(password) {
     return { score: Math.min(score, 4) };
 }
 
-// Login Form Submission
-const loginForm = document.getElementById('loginForm');
-
-loginForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    
-    const email = document.getElementById('loginEmail').value;
-    const password = document.getElementById('loginPassword').value;
-    
-    // Show loading state
-    const submitBtn = loginForm.querySelector('.submit-btn');
-    const originalText = submitBtn.innerHTML;
-    submitBtn.innerHTML = '<span>Logging in...</span>';
-    submitBtn.disabled = true;
-    
-    // REAL DATABASE LOGIN
-fetch("http://127.0.0.1:5000/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-        email: email,
-        password: password
-    })
-})
-.then(res => res.json())
-.then(result => {
-    submitBtn.disabled = false;
-    submitBtn.innerHTML = originalText;
-
-   if (result.message) {
-
-    // 🔐 REQUIRED — THIS WAS MISSING
-    localStorage.setItem("loggedIn", "true");
-
-    const successMsg = document.createElement('div');
-    successMsg.className = 'success-message';
-    successMsg.textContent = '✓ Login successful! Redirecting...';
-    loginForm.insertBefore(successMsg, loginForm.firstChild);
-
-    setTimeout(() => {
-        window.location.href = 'index.html';
-    }, 1500);
+// Authentication is handled by Flask sessions; no localStorage login flags.
+async function authSubmit(form, url, payload) {
+    const button = form.querySelector('.submit-btn');
+    const old = button.innerHTML;
+    button.disabled = true;
+    button.textContent = 'Please wait...';
+    form.querySelector('.error-message')?.remove();
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Request failed.');
+        window.location.href = '/index.html';
+    } catch (error) {
+        showError(form, error.message);
+    } finally {
+        button.disabled = false;
+        button.innerHTML = old;
+    }
 }
- else {
-        showError(loginForm, result.error);
-    }
-})
-.catch(() => {
-    submitBtn.disabled = false;
-    submitBtn.innerHTML = originalText;
-    showError(loginForm, "Server not running. Start Flask backend.");
-});
-
-});
-
-// Signup Form Submission
-const signupForm = document.getElementById('signupForm');
-
-signupForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    
-    const name = document.getElementById('signupName').value;
-    const email = document.getElementById('signupEmail').value;
-    const password = document.getElementById('signupPassword').value;
-    const confirmPassword = document.getElementById('confirmPassword').value;
-    
-    // Clear previous error messages
-    const oldError = signupForm.querySelector('.error-message');
-    if (oldError) oldError.remove();
-    
-    // Validation
-    if (password !== confirmPassword) {
-        showError(signupForm, 'Passwords do not match!');
-        return;
-    }
-    
-    if (password.length < 8) {
-        showError(signupForm, 'Password must be at least 8 characters long!');
-        return;
-    }
-    
-    // Show loading state
-    const submitBtn = signupForm.querySelector('.submit-btn');
-    const originalText = submitBtn.innerHTML;
-    submitBtn.innerHTML = '<span>Creating account...</span>';
-    submitBtn.disabled = true;
-    
-    // Simulate API call
-    // REAL DATABASE SIGNUP
-fetch("http://127.0.0.1:5000/signup", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-        name: name,
-        email: email,
-        password: password
-    })
-})
-.then(res => res.json())
-.then(result => {
-    if (result.message) {
-        localStorage.setItem("loggedIn", "true");
-        const successMsg = document.createElement('div');
-        successMsg.className = 'success-message';
-        successMsg.textContent = '✓ Account created! Redirecting...';
-
-        // ✅ CORRECT LOCATION
-        signupForm.insertBefore(successMsg, signupForm.firstChild);
-
-        setTimeout(() => {
-            window.location.href = 'index.html';
-        }, 1500);
-    } else {
-        showError(signupForm, result.error);
-    }
-})
-
-.catch(() => {
-    showError(signupForm, "Server not running. Start Flask backend.");
-});
-
-});
-
 function showError(form, message) {
-    const errorMsg = document.createElement('div');
-    errorMsg.className = 'error-message';
-    errorMsg.textContent = '✗ ' + message;
-    form.insertBefore(errorMsg, form.firstChild);
-    
-    // Remove error message after 5 seconds
-    setTimeout(() => {
-        errorMsg.remove();
-    }, 5000);
+    form.querySelector('.error-message')?.remove();
+    const error = document.createElement('div');
+    error.className = 'error-message';
+    error.textContent = message;
+    form.prepend(error);
 }
-
-document.querySelectorAll(".social-btn.google")
-.forEach(function(button) {
-    button.addEventListener("click", function() {
-        window.location.href = "http://127.0.0.1:5000/login/google";
+const loginForm = document.getElementById('loginForm');
+const signupForm = document.getElementById('signupForm');
+loginForm.addEventListener('submit', e => {
+    e.preventDefault();
+    authSubmit(loginForm, '/login', {
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPassword').value
     });
 });
-
-// Forgot Password Handler
-const forgotLink = document.querySelector('.forgot-link');
-
-forgotLink.addEventListener('click', (e) => {
+signupForm.addEventListener('submit', e => {
     e.preventDefault();
-    
-    const email = prompt('Enter your email address to reset password:');
-    
-    if (email) {
-        if (validateEmail(email)) {
-            alert(`Password reset link has been sent to ${email}\n\nIn production, this would send an actual email with reset instructions.`);
-        } else {
-            alert('Please enter a valid email address.');
-        }
+    const password = document.getElementById('signupPassword').value;
+    if (password !== document.getElementById('confirmPassword').value) {
+        showError(signupForm, 'Passwords do not match.');
+        return;
     }
+    if (password.length < 8) {
+        showError(signupForm, 'Use at least 8 characters.');
+        return;
+    }
+    authSubmit(signupForm, '/signup', {
+        name: document.getElementById('signupName').value,
+        email: document.getElementById('signupEmail').value, password
+    });
 });
-
-function validateEmail(email) {
-    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return re.test(email);
+document.querySelectorAll('.social-btn.google').forEach(button => {
+    button.addEventListener('click', () => { window.location.href = '/login/google'; });
+});
+document.querySelector('.forgot-link')?.addEventListener('click', e => {
+    e.preventDefault();
+    showError(loginForm, 'Password reset is not implemented in this academic demo.');
+});
+const oauthError = new URLSearchParams(location.search).get('oauth');
+if (oauthError) {
+    showError(loginForm, oauthError === 'collision' ? 'Use your original sign-in method.' :
+        oauthError === 'disabled' ? 'Google sign-in is not configured.' : 'Google sign-in failed.');
 }
-
-// Keyboard Navigation
-document.addEventListener('keydown', (e) => {
-    // Press Enter on checkbox label to toggle
-    if (e.key === 'Enter' && e.target.classList.contains('checkbox-label')) {
-        const checkbox = e.target.querySelector('input[type="checkbox"]');
-        checkbox.checked = !checkbox.checked;
+fetch('/auth/status').then(r => r.json()).then(status => {
+    if (status.logged_in) location.href = '/index.html';
+    if (!status.google_enabled) {
+        document.querySelectorAll('.social-btn.google').forEach(b => {
+            b.disabled = true;
+            b.textContent = 'Google (not configured)';
+        });
     }
-});
-
-// Auto-focus first input on load
-window.addEventListener('load', () => {
-    const firstInput = document.querySelector('.auth-form.active .form-input');
-    if (firstInput) {
-        setTimeout(() => {
-            firstInput.focus();
-        }, 500);
-    }
-});
-
-// Add floating animation to particles
-const particles = document.querySelectorAll('.particle');
-particles.forEach((particle, index) => {
-    particle.style.animationDelay = `${index * 2}s`;
-});
-
-// Prevent form resubmission on page refresh
-if (window.history.replaceState) {
-    window.history.replaceState(null, null, window.location.href);
-}
+}).catch(() => {});
